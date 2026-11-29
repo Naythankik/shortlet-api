@@ -41,8 +41,11 @@ router.post('/', express.raw({ type: 'application/json' }), async (request, resp
                 }, { upsert: true })
 
 
-                await Booking.findByIdAndUpdate(session.metadata.booking, {
-                    paymentStatus: session.payment_status,
+                await Booking.updateOne({ _id: session.metadata.booking }, {
+                    paymentStatus: session.payment_status
+                });
+                // A cancelled booking stays cancelled; its payment needs a refund.
+                await Booking.updateOne({ _id: session.metadata.booking, bookingStatus: 'booked' }, {
                     bookingStatus: 'confirmed'
                 });
                 break

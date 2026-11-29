@@ -42,6 +42,7 @@ class BookingService {
             const recentUserBooking = await Booking.findOne({
                 apartment: apartmentId,
                 user: id,
+                bookingStatus: { $ne: 'cancelled' },
                 createdAt: { $gte: twentyFourHoursAgo }
             });
 
@@ -187,16 +188,20 @@ class BookingService {
         const { bookingId } = req.params;
 
         try{
-            const booking = await Booking.findOneAndUpdate({
+            const booking = await Booking.findOne({
                 _id: bookingId,
                 user: req.user.id
-            }, {
-                bookingStatus: 'cancelled'
-            },{new: true})
+            });
 
             if(!booking){
                 return res.status(404).json(errorHandler({ message: 'not found'}));
             }
+
+            if(!['booked', 'confirmed'].includes(booking.bookingStatus) || booking.checkInDate <= new Date()){
+                return res.status(400).json({ message: 'Only upcoming bookings can be cancelled' });
+            }
+
+            await booking.updateOne({ bookingStatus: 'cancelled' });
 
             return res.status(200).json({message: 'Booking cancelled successfully'});
         }catch(err){

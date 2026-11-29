@@ -3,6 +3,7 @@ const apartmentResource = require('../../resources/apartmentResource');
 const reviewResource = require('../../resources/reviewResource');
 const Apartment = require('../../models/apartment');
 const Review = require('../../models/review');
+const Booking = require('../../models/bookings');
 const {createRequest, updateRequest, createReviewRequest, updateReviewRequest} = require("../../requests/apartmentRequest");
 const {uploadImage} = require("../../helper/file");
 
@@ -187,8 +188,22 @@ const addReview = async (req, res) => {
             return res.status(405).json(errorHandler({message: 'You cannot review your own apartment'}))
         }
 
-        const { rating, comment } = value;
+        // Reviews come from guests who paid for a stay that has ended.
+        const hasStayed = await Booking.exists({
+            user: id,
+            apartment: apartmentId,
+            paymentStatus: 'paid',
+            bookingStatus: { $nin: ['cancelled', 'no_show'] },
+            checkOutDate: { $lte: new Date() }
+        });
+        if(!hasStayed){
+            return res.status(403).json({ message: 'You can review an apartment after you have stayed there' });
+        }
+        if(await Review.exists({ user: id, apartment: apartmentId })){
+            return res.status(409).json({ message: 'You have already reviewed this apartment' });
+        }
 
+        const { rating, comment } = value;
         const review = await Review.create({
             rating, comment,
             user: id,

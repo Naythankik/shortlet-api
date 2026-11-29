@@ -30,7 +30,7 @@ const apartmentResource = (apartment) => {
 
 module.exports = (apartments) => {
     if(apartments){
-        return apartments.length > 0
+        return Array.isArray(apartments)
             ? apartments.map(apartment => apartmentResource(apartment))
             : apartmentResource(apartments);
     }else{

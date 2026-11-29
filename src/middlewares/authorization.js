@@ -1,4 +1,5 @@
 const errorHandler = require('../helper/error-handlers');
+const User = require('../models/user');
 
 const ROLES = {
     ADMIN: 'admin',
@@ -34,14 +35,9 @@ const userAuthorization = (req, res, next) =>
     authorize(req, res, next, ROLES.USER);
 
 const ownerAuthorization = async (req, res, next) => {
-    const { email } = req.auth;
-    const user = await User.findOne({ email });
-    if (!user) {
-        return res.status(401).json(errorHandler({ message: "Invalid user" }));
-    }
-
-    if(user.role !== "admin") {
-        return res.status(403).send(errorHandler({ message: "Invalid role" }));
+    // userAuthentication has already loaded the user's role onto the request.
+    if(req.user?.role !== "admin") {
+        return res.status(403).json({ message: "You do not have permission to perform this action" });
     }
     next()
 }

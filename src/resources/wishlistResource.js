@@ -13,7 +13,7 @@ const wishlistResource = (wishlist) => {
 
 module.exports = (wishlists) => {
     if(wishlists){
-        return wishlists.length > 0
+        return Array.isArray(wishlists)
             ? wishlists.map(wishlist => wishlistResource(wishlist))
             : wishlistResource(wishlists);
     }else{

@@ -25,7 +25,7 @@ const sendCheckInReminderNotifications = async () => {
             if (!alreadySent) {
                 notifications.push({
                     userId: booking.user,
-                    message: `You're checking in today at ${booking.apartment.title}. See you soon!`,
+                    message: `You're checking in today at ${booking.apartment.name}. See you soon!`,
                     type: 'checkin_reminder',
                     image: booking.apartment.images?.[0] ?? "https://yourcdn.com/promo-banner.png",
                     metadata: { bookingId: booking._id }

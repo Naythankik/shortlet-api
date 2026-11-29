@@ -20,6 +20,10 @@ class BookingService {
                 return res.status(404).json(errorHandler({ message: 'not found'}));
             }
 
+            if(value.guests > apartment.maxGuests){
+                return res.status(400).json({ message: `This apartment takes at most ${apartment.maxGuests} guests` });
+            }
+
             // Check if the apartment was/is booked for the date specified by the user
             const conflictingBooking = await Booking.findOne({
                 apartment: apartmentId,
@@ -89,14 +93,16 @@ class BookingService {
                 return res.status(400).json({ message: 'Booking not available cause it has been completed or cancelled' });
             }
 
-            const startDate = value.checkInDate ?? booking.startDate;
-            const endDate = value.checkOutDate ?? booking.endDate;
+            const startDate = value.checkInDate ?? booking.checkInDate;
+            const endDate = value.checkOutDate ?? booking.checkOutDate;
 
             if(startDate && endDate){
                 const conflictingBooking = await Booking.findOne({
+                    _id: { $ne: booking._id },
                     apartment: booking.apartment,
-                    checkInDate: { $lt: value.checkOutDate },
-                    checkOutDate: { $gt: value.checkInDate }
+                    bookingStatus: { $ne: 'cancelled' },
+                    checkInDate: { $lt: endDate },
+                    checkOutDate: { $gt: startDate }
                 });
 
                 if (conflictingBooking) {

@@ -16,7 +16,7 @@ const apartmentResource = (chat) => {
 
 module.exports = (chats) => {
     if(chats){
-        return chats.length > 0
+        return Array.isArray(chats)
             ? chats.map(chat => apartmentResource(chat))
             : apartmentResource(chats);
     }else{

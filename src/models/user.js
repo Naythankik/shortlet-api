@@ -44,7 +44,7 @@ const User = new mongoose.Schema({
 
 User.pre("save", async function (next) {
     if (!this.isModified("password")) {
-        next();
+        return next();
     }
 
     try {

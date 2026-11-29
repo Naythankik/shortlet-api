@@ -22,6 +22,14 @@ const registerSocketHandlers = (io) => {
         }
     });
 
+    const isMember = async (chatId, userId) => {
+        try {
+            return Boolean(chatId && await Chat.exists({ _id: chatId, participants: userId }));
+        } catch {
+            return false; // not a valid id
+        }
+    };
+
     io.on('connection', (socket) => {
         console.log('User connected:', socket.userId);
 
@@ -29,15 +37,19 @@ const registerSocketHandlers = (io) => {
         socket.join(socket.userId.toString());
 
         // Join a specific chat room
-        socket.on('chat:join', ({ chatId }) => {
+        socket.on('chat:join', async ({ chatId } = {}) => {
+            if (!await isMember(chatId, socket.userId)) return;
             socket.join(chatId);
             console.log(`User ${socket.userId} joined chat ${chatId}`);
         });
 
         // Send a message
-        socket.on('message:send', async ({ chatId, message }) => {
+        socket.on('message:send', async ({ chatId, message } = {}) => {
             try {
-                console.log(chatId, message)
+                if (typeof message !== 'string' || !message.trim()) return;
+                if (!await isMember(chatId, socket.userId)) return;
+
+
                 const newMessage = await Message.create({
                     chat: chatId,
                     sender: socket.userId,

@@ -1,6 +1,8 @@
 const Stripe = require("stripe");
 require("dotenv").config();
 const stripe = Stripe(process.env.STRIPE_KEY);
+// Prices are stored in naira, so the currency is never taken from the client.
+const CURRENCY = 'ngn';
 const Booking = require("../../models/bookings");
 const {createPayment} = require("../../requests/paymentRequest");
 
@@ -14,10 +16,15 @@ const createCheckoutSession = async (req, res) => {
             message: error.details.map(err => err.message)
         });
     }
-    const booking = await Booking.findOne({
-        _id: bookingId,
-        user: id
-    }).populate('apartment');
+    let booking;
+    try {
+        booking = await Booking.findOne({
+            _id: bookingId,
+            user: id
+        }).populate('apartment');
+    } catch (error) {
+        return res.status(400).json({ message: 'Booking not found' });
+    }
 
     if(!booking){
         return res.status(400).send({ message: 'Booking not found' })
@@ -27,7 +34,11 @@ const createCheckoutSession = async (req, res) => {
         return res.status(422).json({ message: 'Booking already paid' })
     }
 
-    const { method, description, currency } = value;
+    if(booking.bookingStatus !== 'booked'){
+        return res.status(422).json({ message: 'This booking can no longer be paid for' })
+    }
+
+    const { method, description } = value;
 
     try {
         const session = await stripe.checkout.sessions.create({
@@ -37,7 +48,7 @@ const createCheckoutSession = async (req, res) => {
             line_items: [
                 {
                     price_data: {
-                        currency: (currency || 'usd').toLowerCase(),
+                        currency: CURRENCY,
                         product_data: {
                             name: `Stay @ ${booking.apartment.name}`,
                             images: [booking.apartment.images[0]],

@@ -16,7 +16,7 @@ const messageResource = (message) => {
 
 module.exports = (messages) => {
     if(messages){
-        return messages.length > 0
+        return Array.isArray(messages)
             ? messages.map(message => messageResource(message))
             : messageResource(messages);
     }else{

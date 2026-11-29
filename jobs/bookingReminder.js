@@ -26,7 +26,7 @@ const sendBookingNotificationToUsers = async () => {
         if (!alreadySent) {
             notifications.push({
                 userId: booking.user,
-                message: `Your booking with ${booking.apartment.title} is upcoming!`,
+                message: `Your booking with ${booking.apartment.name} is upcoming!`,
                 type: 'reminder',
                 image: booking.apartment.images[0] ?? "https://yourcdn.com/promo-banner.png",
                 metadata: { bookingId: booking._id }

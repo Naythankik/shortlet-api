@@ -22,10 +22,15 @@ router.post('/', express.raw({ type: 'application/json' }), async (request, resp
 
     try {
         switch (event.type) {
+            case 'checkout.session.async_payment_succeeded':
             case 'checkout.session.completed':
                 const session = event.data.object;
 
-                await Payment.create({
+                // Delayed payment methods complete the checkout before any money arrives.
+                if (session.payment_status !== 'paid') break;
+
+                // Stripe can deliver an event more than once, so this must be repeatable.
+                await Payment.updateOne({ sessionId: session.id }, {
                     sessionId: session.id,
                     user: session.metadata.user,
                     booking: session.metadata.booking,
@@ -33,7 +38,8 @@ router.post('/', express.raw({ type: 'application/json' }), async (request, resp
                     paymentStatus: session.payment_status,
                     amountTotal: session.amount_total,
                     paymentMethod: session.payment_method_types[0],
-                })
+                }, { upsert: true })
+
 
                 await Booking.findByIdAndUpdate(session.metadata.booking, {
                     paymentStatus: session.payment_status,
@@ -56,6 +62,8 @@ router.post('/', express.raw({ type: 'application/json' }), async (request, resp
         }
     }catch (error) {
             console.error('Failed to save payment:', error.message);
+            // A non-2xx reply makes Stripe send the event again.
+            return response.status(500).end();
     }
     response.status(200).end();
 })

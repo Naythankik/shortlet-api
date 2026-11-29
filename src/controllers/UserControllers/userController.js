@@ -28,7 +28,7 @@ const updateProfile = async (req, res) => {
     const { id } = req.user
 
     if(error){
-        return res.status(400).json(error.map(err => errorHandler(err)));
+        return res.status(400).json({ message: error.details.map(err => err.message) });
     }
 
     try{

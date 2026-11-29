@@ -6,6 +6,13 @@ const apartmentResource = require("../resources/apartmentResource");
 const userResource = require("../resources/userResource");
 const errorHandler = require('../helper/error-handlers');
 
+// Deleting these would strand guests who have a stay coming up.
+const upcoming = (filter) => Booking.exists({
+    ...filter,
+    bookingStatus: { $in: ['booked', 'confirmed', 'checked_in'] },
+    checkOutDate: { $gte: new Date() }
+});
+
 class AdminService {
     async readAllUsers  (req, res) {
         const { page = 1, limit = 15 } = req.query;
@@ -47,6 +54,13 @@ class AdminService {
                     success: false,
                     message: 'User with id is not found'
                 })
+            }
+
+            if(user.role === 'admin'){
+                return res.status(403).json({ success: false, message: 'Admin accounts cannot be deleted here' })
+            }
+            if(await upcoming({ user: userId })){
+                return res.status(409).json({ success: false, message: 'This user has upcoming bookings. Cancel them first' })
             }
 
             await user.deleteOne()
@@ -134,6 +148,10 @@ class AdminService {
                     message: 'Apartment with id is not found'
                 })
             }
+            if(await upcoming({ apartment: apartmentId })){
+                return res.status(409).json({ success: false, message: 'This apartment has upcoming bookings. Cancel them first' })
+            }
+
             await apartment.deleteOne()
 
             return res.status(200).json({

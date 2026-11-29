@@ -25,7 +25,7 @@ const sendCheckOutReminderNotifications = async () => {
             if (!alreadySent) {
                 notifications.push({
                     userId: booking.user,
-                    message: `Don't forget to check out of ${booking.apartment.title} today. We hope you enjoyed your stay!`,
+                    message: `Don't forget to check out of ${booking.apartment.name} today. We hope you enjoyed your stay!`,
                     type: 'checkout_reminder',
                     image: booking.apartment.images?.[0] ?? "https://yourcdn.com/checkout-banner.png",
                     metadata: { bookingId: booking._id }

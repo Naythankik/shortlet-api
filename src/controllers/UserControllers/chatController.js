@@ -87,7 +87,7 @@ const readChat = async (req, res) => {
         }
         return res.status(200).json({
             message: "Chats fetched successfully",
-            chats: chats.length ? chatResource(chats) : chats
+            chats: chatResource(chats)
         })
 
     }catch (e){

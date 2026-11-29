@@ -19,7 +19,7 @@ const notificationSchema = new mongoose.Schema({
     },
     type: {
         type: String,
-        enum: [ 'booking', 'message', 'review', 'promotion', 'system', 'payment', 'other' ],
+        enum: [ 'booking', 'message', 'review', 'promotion', 'system', 'payment', 'other', 'reminder', 'checkin_reminder', 'checkout_reminder', 'review_prompt' ],
         default: 'other'
     },
 

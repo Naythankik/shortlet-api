@@ -3,6 +3,7 @@ const apartmentResource = require('../../resources/apartmentResource');
 const reviewResource = require('../../resources/reviewResource');
 const Apartment = require('../../models/apartment');
 const Review = require('../../models/review');
+const Booking = require('../../models/bookings');
 const {createRequest, updateRequest, createReviewRequest, updateReviewRequest} = require("../../requests/apartmentRequest");
 const {uploadImage} = require("../../helper/file");
 
@@ -23,8 +24,8 @@ const createApartment = async function (req, res) {
         );
         const payload = {
             images: uploadedImages,
-            ownerId: req.auth.id,
             ...value,
+            host: req.user.id,
         }
 
         const apartment = await Apartment.create(payload);
@@ -69,12 +70,15 @@ const updateApartment = async function (req, res) {
 }
 
 const readApartments = async (req, res) => {
-    const { page = 1, limit = 15, sortBy, search } = req.query;
+    const { sortBy, search } = req.query;
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 15, 1), 100);
     const skip = (page - 1) * limit;
     let query= {};
 
     if(search){
-        query.name = new RegExp(search, 'i')
+        // Escaped so that the search text is matched literally, not run as a pattern.
+        query.name = new RegExp(String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i')
     }
 
     try{
@@ -136,9 +140,9 @@ const readApartment = async (req, res) => {
 
 const deleteApartment = async (req, res) => {
     try{
-        const { id } = req.auth;
+        const { id } = req.user;
         const apartmentId = req.params.id;
-        const apartment = await Apartment.findOneAndDelete({ownerId: id, _id: apartmentId});
+        const apartment = await Apartment.findOneAndDelete({host: id, _id: apartmentId});
 
         if(!apartment){
             return res.status(404).json(errorHandler({message:"not found"}))
@@ -171,7 +175,7 @@ const addReview = async (req, res) => {
 
     if(error) return res.status(400).json(errorHandler({message: error.details[0].message}));
 
-    const { id } = req.auth;
+    const { id } = req.user;
     const { id : apartmentId} = req.params;
     try{
         const apartment = await Apartment.findById(apartmentId);
@@ -180,12 +184,26 @@ const addReview = async (req, res) => {
             return res.status(404).json(errorHandler({message:"not found"}))
         }
 
-        if(apartment.ownerId === id){
-            return res.status(405).json(errorHandler({message: 'You can add review to your apartment'}))
+        if(String(apartment.host) === id){
+            return res.status(405).json(errorHandler({message: 'You cannot review your own apartment'}))
+        }
+
+        // Reviews come from guests who paid for a stay that has ended.
+        const hasStayed = await Booking.exists({
+            user: id,
+            apartment: apartmentId,
+            paymentStatus: 'paid',
+            bookingStatus: { $nin: ['cancelled', 'no_show'] },
+            checkOutDate: { $lte: new Date() }
+        });
+        if(!hasStayed){
+            return res.status(403).json({ message: 'You can review an apartment after you have stayed there' });
+        }
+        if(await Review.exists({ user: id, apartment: apartmentId })){
+            return res.status(409).json({ message: 'You have already reviewed this apartment' });
         }
 
         const { rating, comment } = value;
-
         const review = await Review.create({
             rating, comment,
             user: id,
@@ -235,7 +253,7 @@ const updateReview = async (req, res) => {
 }
 
 const deleteReview = async (req, res) => {
-    const { id } = req.auth;
+    const { id } = req.user;
     const { id: apartmentId, reviewId} = req.params;
     try{
         const review = await Review.findOne({

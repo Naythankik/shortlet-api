@@ -26,7 +26,7 @@ const sendReviewPromptNotifications = async () => {
             if (!alreadySent) {
                 notifications.push({
                     userId: booking.user,
-                    message: `How was your stay at ${booking.apartment.title}? Leave a review to help others!`,
+                    message: `How was your stay at ${booking.apartment.name}? Leave a review to help others!`,
                     type: 'review_prompt',
                     image: booking.apartment.images?.[0] ?? "https://yourcdn.com/review-prompt.png",
                     metadata: { bookingId: booking._id }

@@ -16,7 +16,7 @@ const userResource = (user) => {
 
 module.exports = (users) => {
     if(users){
-        return users.length > 0 ? users.map(user => userResource(user)) : userResource(users)
+        return Array.isArray(users) ? users.map(user => userResource(user)) : userResource(users)
     }else{
         return users;
     }

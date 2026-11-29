@@ -8,8 +8,8 @@ const apartmentResource = (apartment) => {
         description: apartment.description,
         address: apartment.address,
         location: apartment.location?.coordinates ? {
-            lat: apartment.location.coordinates[0],
-            lng: apartment.location.coordinates[1],
+            lat: apartment.location.coordinates[1],
+            lng: apartment.location.coordinates[0],
         } : undefined,
         features: apartment.features,
         cautionFee: apartment.cautionFee,
@@ -30,7 +30,7 @@ const apartmentResource = (apartment) => {
 
 module.exports = (apartments) => {
     if(apartments){
-        return apartments.length > 0
+        return Array.isArray(apartments)
             ? apartments.map(apartment => apartmentResource(apartment))
             : apartmentResource(apartments);
     }else{

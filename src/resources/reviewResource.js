@@ -12,7 +12,7 @@ const apartmentResource = (review) => {
 
 module.exports = (reviews) => {
     if(reviews){
-        return reviews.length > 0
+        return Array.isArray(reviews)
             ? reviews.map(review => apartmentResource(review))
             : apartmentResource(reviews);
     }else{

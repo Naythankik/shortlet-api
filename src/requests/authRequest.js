@@ -14,7 +14,9 @@ const registerRequest = (data) => {
         'email': Joi.string().email().required(),
         'telephone': Joi.string().required(),
         'password': Joi.string().min(8).required(),
-        'role': Joi.string().valid('user', 'host').required(),
+        'role': Joi.string().valid('user', 'host').default('user'),
+        // Sent by the front end; accepted and discarded because users have no such field.
+        'dateOfBirth': Joi.any().strip(),
     }).validate(data, { abortEarly: false})
 }
 

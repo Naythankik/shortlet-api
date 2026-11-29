@@ -57,10 +57,11 @@ class AdminAuthController {
                 admin: { email: admin.email, id: admin._id }
             }, process.env.REFRESH_TOKEN_EXPIRES || '1d');
 
-            res.cookie('refreshToken', refreshToken, {
+            // Named apart from the guest cookie so that one sign-in does not overwrite the other.
+            res.cookie('adminRefreshToken', refreshToken, {
                 httpOnly: true,
-                // secure: process.env.NODE_ENV === 'production',
-                sameSite: 'lax',
+                secure: process.env.NODE_ENV === 'production',
+                sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
                 maxAge: 24 * 60 * 60 * 1000
             });
 

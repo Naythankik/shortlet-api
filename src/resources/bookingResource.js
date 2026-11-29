@@ -20,7 +20,7 @@ const bookingResource = (booking) => {
 
 module.exports = (bookings) => {
     if(bookings){
-        return bookings.length > 0
+        return Array.isArray(bookings)
             ? bookings.map(booking => bookingResource(booking))
             : bookingResource(bookings);
     }else{

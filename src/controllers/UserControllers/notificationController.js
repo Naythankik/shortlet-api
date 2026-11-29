@@ -3,7 +3,7 @@ const Notification = require("../../models/notification");
 const readNotifications = async (req, res) => {
     const { id } = req.user;
     try{
-        const response = await Notification.find({userId: id});
+        const response = await Notification.find({userId: id}).sort('-createdAt');
 
         return res.status(200).json({
             message: "Notifications fetched successfully",
@@ -18,8 +18,8 @@ const readNotification = async (req, res) => {
     const { notificationId } = req.params;
 
     try{
-        const response = await Notification.findByIdAndUpdate(notificationId, {
-            isRead: true
+        const response = await Notification.findOneAndUpdate({ _id: notificationId, userId: req.user.id }, {
+            readStatus: true
         }, { new: true });
 
         if(!response){

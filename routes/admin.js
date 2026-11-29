@@ -3,6 +3,7 @@ const {readUsers, readApartments, readAUser, readAnApartment, readBookingsForAUs
     getAnalytics
 } = require("../src/controllers/AdminControllers/adminController");
 const adminAuth = require('../src/controllers/AdminControllers/AdminAuthController')
+const {receiveImages, createApartment, updateApartment, editableApartment} = require('../src/controllers/AdminControllers/adminApartmentController')
 const {adminAuthorization} = require("../src/middlewares/authorization");
 const {adminAuthentication} = require("../src/middlewares/authentication");
 
@@ -23,6 +24,10 @@ router.get('/bookings/:userId', adminAuthentication, adminAuthorization, readBoo
 // Apartment Management
 router.get('/apartments', adminAuthentication, adminAuthorization, readApartments)
 router.get('/apartments/:apartmentId', adminAuthentication, adminAuthorization, readAnApartment);
+router.get('/apartments/:apartmentId/edit', adminAuthentication, adminAuthorization, editableApartment);
+// Authentication runs first, so strangers cannot make the server accept uploads.
+router.post('/apartments', adminAuthentication, adminAuthorization, receiveImages, createApartment);
+router.put('/apartments/:apartmentId', adminAuthentication, adminAuthorization, receiveImages, updateApartment);
 router.delete('/apartments/:apartmentId', adminAuthentication, adminAuthorization, deleteApartment)
 
 module.exports = router;
